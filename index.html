@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Game library</title>
+<meta name="claude:search" content="A game library styled like a classic cartridge console. Pick a game cartridge from the shelf, see it on an old TV set, and press Play to slot it in and open the game. Works with arrow keys, a game controller, a mouse or touch, on a TV or a phone. A game launcher, home menu or arcade shelf.">
+<meta name="description" content="Pick a cartridge and play. Games for the TV with your phone as the controller.">
+<meta name="theme-color" content="#f6b51e">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/dela-gothic-one.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Game library</h1>
+  <button id="sound" type="button" aria-pressed="true">Sound on</button>
+</header>
+
+<main>
+  <div id="set">
+    <div id="tv">
+      <div id="screen">
+        <img id="picture" alt="">
+        <canvas id="static" width="160" height="90" aria-hidden="true"></canvas>
+      </div>
+      <div id="knobs" aria-hidden="true"><i></i><i></i><span></span></div>
+    </div>
+    <div id="console" aria-hidden="true"><div id="slot"></div><i id="light"></i></div>
+  </div>
+
+  <section id="info" aria-live="polite">
+    <h2 id="title"></h2>
+    <p id="line"></p>
+    <dl>
+      <div><dt id="people" aria-hidden="true"></dt><dd id="players"></dd></div>
+      <div><dt id="gear" aria-hidden="true"></dt><dd id="needs"></dd></div>
+    </dl>
+    <a id="play" href="#">Play</a>
+    <p id="made"></p>
+  </section>
+</main>
+
+<nav aria-label="Games"><ul id="shelf"></ul></nav>
+<a id="zoom" target="_blank" rel="noopener"></a>
+<noscript><p>The library needs JavaScript. The games are at <a href="https://couch-tennis.vercel.app/">Couch Tennis</a> and <a href="https://cut-a-record.vercel.app/">Cut a Record</a>.</p></noscript>
+<script type="module" src="library.js"></script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+[
+  {
+    "id": "couch-tennis",
+    "title": "Couch Tennis",
+    "url": "https://couch-tennis.vercel.app/",
+    "picture": "art/couch-tennis.jpg",
+    "color": "#2f6db4",
+    "line": "Swing your phone like a racket. Play singles or doubles, with friends or against the computer.",
+    "players": [1, 4],
+    "needs": "A computer or TV with a browser, and a phone for each player.",
+    "phone": {
+      "needs": "Just this phone. A friend can join on theirs, wherever they are.",
+      "button": "Play"
+    }
+  },
+  {
+    "id": "cut-a-record",
+    "title": "Cut a Record",
+    "url": "https://cut-a-record.vercel.app/",
+    "picture": "art/cut-a-record.jpg",
+    "color": "#e8741c",
+    "line": "Your phone is a light sword. Slice every record on the beat, to the songs that come with it or your own.",
+    "players": [1, 1],
+    "needs": "A computer or TV with a browser, and one phone. On a computer, a mouse works too.",
+    "phone": {
+      "needs": "This phone and a big screen. Open the game on a computer or TV first. It shows a code to type in here.",
+      "button": "Use this phone"
+    }
+  }
+]
