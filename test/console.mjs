@@ -1,6 +1,6 @@
-// The whole console in a real browser: a TV, three phones, and the real games in their frames. Nobody scans twice.
-// Needs the built games beside this folder: ../couch-tennis/dist and ../cut-a-record/dist. Build this site first.
-// usage: node test/console.mjs [relay]     relay: a network where devices can't talk directly
+// The whole console in a real browser: a TV, five phones, and the real games in their frames. Nobody scans twice.
+// Needs the built games beside this folder: ../couch-tennis/dist, ../cut-a-record/dist and ../good-sports/dist. Build this site first.
+// usage: node test/console.mjs [party] [relay]     party: Good Sports, which has a run of its own. relay: a network where devices can't talk directly
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { mkdirSync } from 'node:fs';
@@ -16,8 +16,8 @@ async function site(folder, port) {
   }).listen(port, r));
   return `http://localhost:${port}`;
 }
-const PORT = 4321, SITE = `http://localhost:${PORT}`, far = process.argv[2] === 'relay';
-process.env.COUCH_TENNIS = await site('../couch-tennis/dist', 4322); process.env.CUT_A_RECORD = await site('../cut-a-record/dist', 4323); process.env.PORT = PORT;
+const party = process.argv.includes('party'), far = process.argv.includes('relay'), PORT = 4320 + (party ? 10 : 0) + (far ? 20 : 0), SITE = `http://localhost:${PORT}`;
+process.env.COUCH_TENNIS = await site('../couch-tennis/dist', PORT + 1); process.env.CUT_A_RECORD = await site('../cut-a-record/dist', PORT + 2); process.env.GOOD_SPORTS = await site('../good-sports/dist', PORT + 3); process.env.PORT = PORT;
 await import('../dev.mjs');
 mkdirSync('test-output', { recursive: true });
 
@@ -44,6 +44,8 @@ try {
   await enter(a); await enter(b); await until('two plugs', () => tv.evaluate(() => document.querySelectorAll('#ports .in').length === 2));
   await rest(400); await shoot(tv, 'tv-shelf'); await shoot(a, 'phone-remote'); console.log('two phones are in');
 
+  if (party) await sports(); else await others();
+  async function others() {
   await b.tap('#next'); await until('the shelf moves', async () => (await tv.locator('#title').textContent()) === 'Cut a Record'); await b.tap('#prev'); await until('and back', async () => (await a.locator('#title').textContent()) === 'Couch Tennis');
   await tv.locator('#full').click(); await until('full screen', () => tv.evaluate(() => !!document.fullscreenElement)); console.log('a phone moves the shelf; the TV is in full screen');
 
@@ -66,6 +68,27 @@ try {
   assert.ok(await tv.evaluate(() => !!document.fullscreenElement));
   await tv.reload(); await until('the phones are back after a refresh of the TV', async () => (await tv.evaluate(() => document.querySelectorAll('#ports .in:not(.away)').length)) === 3 && (await view(b)) === 'remote'); console.log('a refresh of the TV keeps everybody');
   await c.close(); await until('a phone that leaves is gone', async () => (await tv.evaluate(() => document.querySelectorAll('#ports .in:not(.away)').length)) === 2);
+  }
+  async function sports() {
+  // Drawing in 3D is slow without a graphics card, so the TV is small except for its pictures
+  const small = { width: 640, height: 360 }, large = async (name) => { await tv.setViewportSize({ width: 1280, height: 720 }); await rest(900); await shoot(tv, name); await tv.setViewportSize(small); };
+  await enter(c);
+  // Good Sports: four places, and everybody makes a person once
+  const game = (p) => inside(p, 'good-sports'), pad = (p) => game(p).evaluate(() => (document.body.classList.contains('in') ? /is-(\w+)/.exec(document.querySelector('.pad-stage').className)[1] : 'join')), says = (p, text) => until(`"${text}" on a phone`, async () => (await game(p).locator('.pad-stage').textContent()).includes(text), 45_000);
+  const here = () => game(tv).evaluate(() => window.oso.app.room.players.filter((q) => q.here && !q.gone).map((q) => q.name).join());
+  const [d, e] = [await phone('phone d'), await phone('phone e')]; for (const name of ['Cut a Record', 'Good Sports']) { await a.tap('#next'); await until(name, async () => (await a.locator('#title').textContent()) === name); } await until('the party on the shelf', async () => (await a.locator('#title').textContent()) === 'Good Sports'); await rest(400); await shoot(tv, 'tv-shelf-party'); await shoot(a, 'phone-shelf-party'); await tv.setViewportSize(small); let t = Date.now(); await a.tap('#play'); await enter(d);
+  for (const [p, name] of [[a, 'Mum'], [b, 'Leo'], [c, 'Mia'], [d, 'Grandpa']]) { await until('a form', async () => game(p).locator('#name').isVisible(), 45_000); if (p === a) await shoot(a, 'phone-party-name'); assert.ok(!(await game(p).locator('#code').isVisible()), 'nobody types a code'); await game(p).fill('#name', name); await game(p).locator('#join button').tap(); await until('the maker', async () => (await pad(p)) === 'maker'); await rest(400); await game(p).locator('.maker-done').tap(); await until('a person', async () => (await pad(p)) === 'cards'); }
+  assert.equal(await here(), 'Mum,Leo,Mia,Grandpa'); console.log(`four people are at the party after ${took(t)}`); await rest(1500); await large('tv-party'); await shoot(a, 'phone-party');
+  await enter(e); await until('the fifth waits', async () => (await view(e)) === 'wait'); assert.ok(!(await e.locator('#take').isVisible()), 'nobody is thrown out'); await shoot(e, 'phone-party-wait');
+  await d.close(); await until('the fifth gets the free place', async () => !!game(e)); await until('its form', async () => game(e).locator('#name').isVisible()); await game(e).fill('#name', 'Nan'); await game(e).locator('#join button').tap(); await until('Nan is in', async () => (await here()).includes('Nan')); console.log('a fifth phone gets the place of one that left');
+  await until('the maker', async () => (await pad(e)) === 'maker'); await rest(400); await game(e).locator('.maker-done').tap();
+  await game(a).locator('[data-n="0"]').tap(); await says(a, 'What shall we play'); await rest(2500); await large('tv-party-menu'); await shoot(a, 'phone-party-menu');
+  await game(a).locator('[data-n="3"]').tap(); await says(a, 'Pick a mini game'); await rest(400); await game(a).locator('[data-n="0"]').tap(); for (const p of [a, b, c, e]) { await says(p, 'Ready'); await game(p).locator('.pad-stage').tap(); }
+  await until('a mini game', async () => game(tv).evaluate(() => window.oso.app.sim?.t > 1), 60_000); await large('tv-party-game'); assert.deepEqual(await game(tv).evaluate(() => window.oso.app.seats.filter((s) => s.player?.here).length), 4); console.log('all four play a mini game');
+  await game(b).locator('.pad-pause').tap(); await says(a, 'Paused'); await rest(400); await game(a).locator('[data-n="2"]').tap(); await says(a, 'What shall we play'); await rest(400); await game(a).locator('[data-n="7"]').tap();
+  await until('the shelf', async () => (await view(a)) === 'remote' && (await tv.evaluate(() => !document.body.classList.contains('busy')))); t = Date.now(); await b.tap('#play'); await until('everybody is back', async () => (await here()).split(',').length === 4, 45_000); for (const p of [a, b, c, e]) await until('their person', async () => (await pad(p)) === 'cards'); console.log(`everybody has their person again after ${took(t)}, without a tap`);
+  await game(tv).getByRole('button', { name: 'All games' }).click(); await until('the shelf', async () => (await view(a)) === 'remote' && (await tv.evaluate(() => !document.body.classList.contains('busy')))); await e.close(); await until('three are left', async () => (await tv.evaluate(() => document.querySelectorAll('#ports .in:not(.away)').length)) === 3);
+  }
   assert.deepEqual(missing, [], 'every file was found'); assert.equal(broken, 0, 'no page broke'); console.log('\nAll good.');
 } catch (e) { console.error('FAILED', e.message, missing); for (const [i, p] of browser.contexts().flatMap((x) => x.pages()).entries()) await shoot(p, `failed-${i}`).catch(() => {}); process.exitCode = 1; }
 await browser.close(); process.exit();
