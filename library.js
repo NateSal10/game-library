@@ -1,3 +1,6 @@
+import { encode } from './connect.js';
+import { COLOURS, Room } from './room.js';
+
 // The library: a shelf of cartridges, the television that shows the one you hold, and the slot it goes into.
 // The games themselves are listed in games.json.
 const $ = id => document.getElementById(id);
@@ -6,6 +9,8 @@ const onPhone = matchMedia('(pointer: coarse)').matches && Math.min(screen.width
 const calm = matchMedia('(prefers-reduced-motion: reduce)'), framed = self !== top;
 const recall = k => { try { return localStorage.getItem('library.' + k); } catch { return null; } };
 const keep = (k, v) => { try { localStorage.setItem('library.' + k, v); } catch { /* private window: forget it */ } };
+/** Everything the phones see changes through here. */
+let room = null;
 let now = Math.max(0, games.findIndex(g => g.id === recall('game'))), busy = false;
 
 /* ---------- sound, made in code ---------- */
@@ -23,6 +28,8 @@ const sounds = {
   move: () => { tone(392, 0, .05); tone(587, .045, .07); },
   edge: () => tone(130, 0, .09),
   slotIn: () => { tone(190, 0, .13, 'triangle', .4, 48); tone(90, .05, .12, 'square', .06, 40); },
+  back: () => { tone(48, 0, .1, 'triangle', .4, 170); [784, 523].forEach((f, i) => tone(f, .08 + i * .07, .09)); },
+  join: () => { tone(660, 0, .06); tone(990, .06, .16); },
   start: () => [392, 523, 659, 1047].forEach((f, i) => tone(f, i * .075, i === 3 ? .45 : .1)),
 };
 const tellSound = () => { $('sound').textContent = loud ? 'Sound on' : 'Sound off'; $('sound').setAttribute('aria-pressed', loud); };
@@ -34,7 +41,7 @@ const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.crea
 const carts = games.map((g, i) => {
   const cart = el('button', { className: 'cart', type: 'button' }, el('span', { className: 'label' }, el('img', { src: g.picture, alt: '' }), el('b', { textContent: g.title })));
   cart.style.setProperty('--c', g.color);
-  cart.onclick = () => i === now ? play() : pick(i);
+  cart.onclick = () => { if (i !== now) return pick(i); wide(); play(); };
   return cart;
 });
 $('shelf').append(...carts.map(c => el('li', {}, c)), el('li', {}, el('div', { className: 'gap', textContent: 'Room for the next game' })));
@@ -54,6 +61,7 @@ function show() {
   if (framed) $('play').target = '_blank';
   $('made').textContent = g.by ? `Made by ${g.by}` : '';
   carts.forEach((c, i) => c.setAttribute('aria-current', i === now));
+  room?.share();
   $('knobs').style.setProperty('--turn', `${20 + now * 40}deg`);
 }
 
@@ -101,20 +109,22 @@ function rest() {
   $('zoom').getAnimations().forEach(a => a.cancel());
   document.querySelectorAll('.flying').forEach(f => f.remove()); carts.forEach(c => c.classList.remove('out'));
 }
-async function play() {
+/** @param by the phone that pressed Play, if it was one */
+async function play(by) {
   if (busy) return;
   busy = true; document.body.classList.add('busy'); const g = games[now]; keep('game', g.id);
   if (!calm.matches) {
     await insert(carts[now]); document.body.classList.add('on'); sounds.start(); tune(260);
     await new Promise(r => setTimeout(r, 260)); await zoom(g);
   }
+  if (room && g.inside) return void open(g, by);
   if (!framed) return void (location.href = g.url);
   // Inside another page, such as a preview, a game may only open in a tab of its own, and only soon after a press. If that has passed, the picture asks for one more.
   const z = $('zoom'); z.href = g.url; z.replaceChildren(el('span', { textContent: `Open ${g.title}` })); z.classList.add('go'); z.focus();
   if (navigator.userActivation?.isActive) z.click();
 }
-$('play').onclick = e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); play(); };
-$('zoom').onclick = () => setTimeout(rest, 600);
+$('play').onclick = e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); wide(); play(); };
+$('zoom').onclick = () => { if (!stage.firstChild) setTimeout(rest, 600); };
 addEventListener('pageshow', e => { if (e.persisted) rest(); });
 
 /* ---------- keys and TV remotes ---------- */
@@ -124,7 +134,7 @@ addEventListener('keydown', e => {
   if (k === 'ArrowRight' || k === 'ArrowLeft') pick(now + (k === 'ArrowRight' ? 1 : -1));
   else if (k === 'ArrowUp') $(on === $('play') ? 'sound' : 'play').focus();
   else if (k === 'ArrowDown') (on === $('sound') ? $('play') : carts[now]).focus();
-  else if (k === 'Enter' && !on.closest('button, a')) play();
+  else if (k === 'Enter' && !on.closest('button, a')) { wide(); play(); }
   else return;
   e.preventDefault();
 });
@@ -139,6 +149,57 @@ function poll() {
   held = want; requestAnimationFrame(poll);
 }
 addEventListener('gamepadconnected', () => { if (!polling) { polling = true; held = 'play'; poll(); } });
+
+/* ---------- a game on the screen ---------- */
+// It opens in a frame, so this page stays: with it the full screen, the sound and the phones.
+const stage = $('stage'); let late = 0, noted = 0;
+function note(text) { $('note').textContent = text; clearTimeout(noted); noted = setTimeout(() => { $('note').textContent = ''; }, 8000); }
+function open(g, by) {
+  const f = el('iframe', { title: g.title, allow: 'autoplay; fullscreen; screen-wake-lock; display-capture; clipboard-write; gamepad' });
+  f.src = `/${g.id}/?library=${room.code}`; stage.replaceChildren(f); stage.hidden = false; room.open(g.id, g.inside.phones, f, by);
+  clearTimeout(late); late = setTimeout(() => { close(); note(`${g.title} didn’t open. Check the internet connection and try again.`); }, 25_000);
+}
+/** The game has said that it is there: take the picture away. */
+function ready() { clearTimeout(late); const f = stage.firstChild; f?.focus(); f?.contentWindow.focus(); $('zoom').animate([{ opacity: 1 }, { opacity: 0 }], { duration: calm.matches ? 0 : 450, delay: calm.matches ? 0 : 350, fill: 'forwards' }).finished.then(() => { if (stage.firstChild === f) $('zoom').classList.remove('go'); }, () => {}); }
+/** Back to the shelf: the picture shrinks onto the television again. */
+async function close() {
+  if (!stage.firstChild) return;
+  clearTimeout(late); const z = $('zoom'), r = $('screen').getBoundingClientRect();
+  z.getAnimations().forEach(a => a.cancel()); z.classList.add('go'); stage.replaceChildren(); stage.hidden = true; room.close(); sounds.back(); tune(320);
+  if (!calm.matches) await z.animate([{ inset: '0', borderRadius: '0' }, { inset: `${r.top}px ${innerWidth - r.right}px ${innerHeight - r.bottom}px ${r.left}px`, borderRadius: '3vw' }], { duration: 380, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards' }).finished;
+  rest(); carts[now].focus({ preventScroll: true });
+}
+
+/* ---------- the phones ---------- */
+/** The browser allows sound only once somebody has clicked or pressed a key on this page. */
+const heard = () => !!navigator.userActivation?.hasBeenActive;
+const wide = () => { if (!onPhone && !framed && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {}); };
+let drawn = '', seats = '';
+function doors() {
+  const on = room.online || room.here.length > 0; $('ticket').hidden = !on; if (!on) return;
+  if (drawn !== room.join) {
+    drawn = room.join; $('host').textContent = `${location.host}/join`; $('code').textContent = room.code;
+    const q = encode(room.join, { ecc: 'M', border: 0 }); let d = ''; q.data.forEach((row, y) => row.forEach((v, x) => { if (v) d += `M${x} ${y}h1v1h-1z`; }));
+    $('qr').innerHTML = `<svg viewBox="0 0 ${q.size} ${q.size}" shape-rendering="crispEdges"><path d="${d}"/></svg>`;
+  }
+  // Every phone is a lit plug on the console, in its own colour.
+  const is = JSON.stringify(room.here.map(p => [p.seat, p.here])); if (is === seats) return;
+  if (room.here.length > (seats ? JSON.parse(seats).length : 0) && !busy) sounds.join(); seats = is;
+  const top = Math.max(4, ...room.here.map(p => p.seat));
+  $('ports').replaceChildren(...Array.from({ length: top }, (_, i) => { const p = room.here.find(q => q.seat === i + 1), b = el('b', { textContent: i + 1, className: p ? (p.here ? 'in' : 'in away') : '' }); if (p) b.style.setProperty('--c', COLOURS[i % COLOURS.length]); return b; }));
+}
+function asked(phone, m) {
+  if (m.t === 'ready') ready();
+  if (m.t === 'home') close();
+  if (m.t === 'move') { const i = now + Math.sign(m.by); if (!busy) pick(i); }
+  if (m.t === 'play') { const i = games.findIndex(g => g.id === m.id); if (busy || i < 0) return; if (i !== now) pick(i); play(phone); }
+}
+if (!onPhone && !framed) {
+  room = new Room({ change: () => { if (room) doors(); }, ask: asked }, () => ({ now: games[now].id, sound: heard() }));
+  doors(); for (const t of ['pointerup', 'keyup']) addEventListener(t, () => room.share());
+  if (document.fullscreenEnabled) { $('full').hidden = false; $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : wide(); document.addEventListener('fullscreenchange', () => { $('full').textContent = document.fullscreenElement ? 'Leave full screen' : 'Full screen'; }); }
+}
+$('tojoin').hidden = !onPhone;
 
 show();
 reach('auto');

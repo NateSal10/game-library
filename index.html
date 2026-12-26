@@ -14,7 +14,11 @@
 <body>
 <header>
   <h1>Game library</h1>
-  <button id="sound" type="button" aria-pressed="true">Sound on</button>
+  <div id="tools">
+    <a id="tojoin" href="join" hidden>Join a TV</a>
+    <button id="full" type="button" hidden>Full screen</button>
+    <button id="sound" type="button" aria-pressed="true">Sound on</button>
+  </div>
 </header>
 
 <main>
@@ -26,7 +30,7 @@
       </div>
       <div id="knobs" aria-hidden="true"><i></i><i></i><span></span></div>
     </div>
-    <div id="console" aria-hidden="true"><div id="slot"></div><i id="light"></i></div>
+    <div id="console" aria-hidden="true"><div id="ports"></div><div id="slot"></div><i id="light"></i></div>
   </div>
 
   <section id="info" aria-live="polite">
@@ -39,9 +43,16 @@
     <a id="play" href="#">Play</a>
     <p id="made"></p>
   </section>
+
+  <aside id="ticket" hidden>
+    <div id="qr" role="img" aria-label="A code to scan with your phone"></div>
+    <div><h3>Scan once, play everything</h3><p>Point your phone’s camera here, or open <b id="host"></b> and type</p><p id="code"></p></div>
+  </aside>
 </main>
 
 <nav aria-label="Games"><ul id="shelf"></ul></nav>
+<p id="note" role="status"></p>
+<div id="stage" hidden></div>
 <a id="zoom" target="_blank" rel="noopener"></a>
 <noscript><p>The library needs JavaScript. The games are at <a href="https://couch-tennis.vercel.app/">Couch Tennis</a> and <a href="https://cut-a-record.vercel.app/">Cut a Record</a>.</p></noscript>
 <script type="module" src="library.js"></script>
