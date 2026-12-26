@@ -1,0 +1,15 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm install --include=dev --no-audit --no-fund",
+  "buildCommand": "node build.mjs",
+  "outputDirectory": "dist",
+  "regions": ["pdx1"],
+  "functions": { "api/ws.mjs": { "maxDuration": 300 } },
+  "rewrites": [
+    { "source": "/couch-tennis/(.*)", "destination": "https://couch-tennis.vercel.app/$1" },
+    { "source": "/cut-a-record/(.*)", "destination": "https://cut-a-record.vercel.app/$1" },
+    { "source": "/:code([BCDFGHJKLMNPQRSTVWXZbcdfghjklmnpqrstvwxz]{4})", "destination": "/join.html" },
+    { "source": "/join", "destination": "/join.html" }
+  ]
+}

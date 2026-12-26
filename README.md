@@ -2,6 +2,8 @@
 
 A home menu for our games, like an old cartridge console. Pick a cartridge, press Play, and the game opens. It works with arrow keys, a TV remote, a game controller, a mouse or a finger.
 
+On a TV or computer the library stays open the whole time. People scan its code once, and their phones stay connected while the TV moves from game to game. In between, every phone is a remote for the shelf.
+
 The library holds only a card for each game. The game itself lives in its own repository and has its own address, so everybody can build their games however they like.
 
 ## Add a game
@@ -34,11 +36,29 @@ The library holds only a card for each game. The game itself lives in its own re
 
 You can do all of this on github.com, without installing anything.
 
+## Open a game inside the library
+
+Without this, a game opens at its own address and asks people to scan again. With it, the phones come along.
+
+1. The game connects its phones with [phone-link](phone-link/README.md), and does the four things under "Inside the library" there.
+2. Its entry in `games.json` gets `"inside": { "phone": "play", "phones": 4 }`: the game's page for phones, and how many can take part. The others see that the game is on and can take over.
+3. `vercel.json` gets a line that shows the game below its id: `{ "source": "/my-game/(.*)", "destination": "https://my-game.vercel.app/$1" }`.
+
+The TV shows `/my-game/?library=CODE` in a frame, and each phone `/my-game/play?library=CODE`.
+
 ## See it on your computer
 
 ```
-npx serve        # then open the address it shows
-node check.mjs   # the same check the pull request runs
+npm install
+npm run dev      # then open the address it shows
+npm run check    # the same check the pull request runs
+npm test         # a TV and three phones play through both games. It needs the built games in folders next to this one.
 ```
 
-There is nothing to build. `index.html` is the page, `style.css` its look, `library.js` everything that moves.
+`COUCH_TENNIS=http://localhost:5173 npm run dev` takes that game from your own computer instead of its live address.
+
+- `index.html`, `style.css`, `library.js`: the shelf.
+- `room.js`: the TV's side of the room. It knows the phones and passes on what a game and its phones say.
+- `join.html`, `join.css`, `join.js`: the phone's side, the remote and the frame for each game's controller.
+- `api/ws.mjs`: the relay that introduces phones to the TV.
+- `phone-link/`: a copy of the shared phone connection. Change it in its own repository, never here.

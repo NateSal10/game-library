@@ -11,7 +11,8 @@
     "phone": {
       "needs": "Just this phone. A friend can join on theirs, wherever they are.",
       "button": "Play"
-    }
+    },
+    "inside": { "phone": "play", "phones": 8 }
   },
   {
     "id": "cut-a-record",
@@ -25,6 +26,7 @@
     "phone": {
       "needs": "This phone and a big screen. Open the game on a computer or TV first. It shows a code to type in here.",
       "button": "Use this phone"
-    }
+    },
+    "inside": { "phone": "phone.html", "phones": 1 }
   }
 ]
