@@ -9,6 +9,7 @@
   "rewrites": [
     { "source": "/couch-tennis/(.*)", "destination": "https://couch-tennis.vercel.app/$1" },
     { "source": "/cut-a-record/(.*)", "destination": "https://cut-a-record.vercel.app/$1" },
+    { "source": "/good-sports/(.*)", "destination": "https://good-sports.vercel.app/$1" },
     { "source": "/:code([BCDFGHJKLMNPQRSTVWXZbcdfghjklmnpqrstvwxz]{4})", "destination": "/join.html" },
     { "source": "/join", "destination": "/join.html" }
   ]

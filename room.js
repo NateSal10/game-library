@@ -46,7 +46,8 @@ export class Room {
     if (!p.seat) return;
     if (m.t === 'bye') return this.#out(p);
     const g = this.game;
-    if (m.t === 'take' && g) { g.holders = [...g.holders.filter((q) => q !== p).slice(g.holders.length >= g.max ? 1 : 0), p]; return this.share(); }
+    // Only a game for one phone changes hands like this. With more of them somebody would be thrown out in the middle of it.
+    if (m.t === 'take' && g?.max === 1) { g.holders = [...g.holders.filter((q) => q !== p).slice(g.holders.length >= g.max ? 1 : 0), p]; return this.share(); }
     if (m.t === 'line' || m.t === 'cut' || m.t === 'd') {
       if (!g || m.n !== g.n) return;
       if (m.t === 'cut') { if (g.lines.get(m.id)?.phone === p) g.lines.delete(m.id); return; }

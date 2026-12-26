@@ -75,6 +75,7 @@ function draw() {
   if (!at) return; const g = games.find((x) => x.id === (at.game?.id ?? at.now)), colour = COLOURS[(at.seat - 1) % COLOURS.length];
   document.body.style.setProperty('--me', colour); document.body.style.setProperty('--c', g.color); $('seat').textContent = at.seat; $('seat').setAttribute('aria-label', `You are player ${at.seat}`);
   $('say').textContent = at.sound ? `Player ${at.seat}` : 'Click once on the TV’s page, so it may play sound.'; if ($('picture').getAttribute('src') !== '/' + g.picture) $('picture').src = '/' + g.picture; $('title').textContent = g.title; $('busy').textContent = `${g.title} is on`;
+  const places = g.inside?.phones ?? 1; $('take').hidden = places > 1; $('places').textContent = places > 1 ? `All ${places} places are taken. You’re in as soon as one is free.` : 'This game uses one phone at a time. You can watch, or take over.';
   const i = games.indexOf(g); $('prev').disabled = i === 0; $('next').disabled = i === games.length - 1; $('play').disabled = !!at.game;
 }
 let lock = null; const awake = () => { if (joined && (!lock || lock.released)) navigator.wakeLock?.request('screen').then((l) => { lock = l; }, () => {}); };
