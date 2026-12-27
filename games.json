@@ -30,10 +30,10 @@
     "inside": { "phone": "phone.html", "phones": 1 }
   },
   {
-    "id": "good-sports",
-    "title": "Good Sports",
+    "id": "beach-beef",
+    "title": "Beach Beef",
     "url": "https://good-sports.vercel.app/",
-    "picture": "art/good-sports.jpg",
+    "picture": "art/beach-beef.jpg",
     "color": "#17a3c9",
     "line": "A party at a club by the sea. Make your own person, then play three big games and 25 mini games.",
     "players": [1, 4],
