@@ -52,7 +52,7 @@ The TV shows `/my-game/?library=CODE` in a frame, and each phone `/my-game/play?
 npm install
 npm run dev      # then open the address it shows
 npm run check    # the same check the pull request runs
-npm test         # a TV and three phones play through all the games. It needs the built games in folders next to this one.
+npm test         # a TV and up to five phones play through all the games. It needs the built games in folders next to this one.
 ```
 
 `COUCH_TENNIS=http://localhost:5173 npm run dev` takes that game from your own computer instead of its live address.

@@ -43,5 +43,20 @@
       "button": "Use this phone"
     },
     "inside": { "phone": "play", "phones": 4 }
+  },
+  {
+    "id": "wheels-up",
+    "title": "Wheels Up",
+    "url": "https://wheels-up-nu.vercel.app/",
+    "picture": "art/wheels-up.jpg",
+    "color": "#c5301f",
+    "line": "Race a car that turns into a plane. Drift on the road, take off, and shoot your rivals out of the sky.",
+    "players": [1, 4],
+    "needs": "A computer or TV with a browser, and a phone for each player. One can also play with keyboard and mouse.",
+    "phone": {
+      "needs": "Just this phone. Turn it sideways and tilt it to steer.",
+      "button": "Play"
+    },
+    "inside": { "phone": "play", "phones": 4 }
   }
 ]
