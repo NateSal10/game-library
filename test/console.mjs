@@ -1,6 +1,6 @@
 // The whole console in a real browser: a TV, five phones, and the real games in their frames. Nobody scans twice.
-// Needs the built games beside this folder: ../couch-tennis/dist, ../cut-a-record/dist and ../beach-beef/dist. Build this site first.
-// usage: node test/console.mjs [party] [relay]     party: Beach Beef, which has a run of its own. relay: a network where devices can't talk directly
+// Needs the built games beside this folder: ../couch-tennis/dist, ../cut-a-record/dist, ../beach-beef/dist and ../wheels-up/dist. Build this site first.
+// usage: node test/console.mjs [party|race] [relay]     party: Beach Beef, race: Wheels Up, each with a run of its own. relay: a network where devices can't talk directly
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { mkdirSync } from 'node:fs';
@@ -16,8 +16,8 @@ async function site(folder, port) {
   }).listen(port, r));
   return `http://localhost:${port}`;
 }
-const party = process.argv.includes('party'), far = process.argv.includes('relay'), PORT = 4320 + (party ? 10 : 0) + (far ? 20 : 0), SITE = `http://localhost:${PORT}`;
-process.env.COUCH_TENNIS = await site('../couch-tennis/dist', PORT + 1); process.env.CUT_A_RECORD = await site('../cut-a-record/dist', PORT + 2); process.env.BEACH_BEEF = await site('../beach-beef/dist', PORT + 3); process.env.PORT = PORT;
+const party = process.argv.includes('party'), race = process.argv.includes('race'), far = process.argv.includes('relay'), PORT = 4320 + (party ? 10 : race ? 40 : 0) + (far ? 20 : 0), SITE = `http://localhost:${PORT}`;
+process.env.COUCH_TENNIS = await site('../couch-tennis/dist', PORT + 1); process.env.CUT_A_RECORD = await site('../cut-a-record/dist', PORT + 2); process.env.BEACH_BEEF = await site('../beach-beef/dist', PORT + 3); process.env.WHEELS_UP = await site('../wheels-up/dist', PORT + 4); process.env.PORT = PORT;
 await import('../dev.mjs');
 mkdirSync('test-output', { recursive: true });
 
@@ -44,7 +44,7 @@ try {
   await enter(a); await enter(b); await until('two plugs', () => tv.evaluate(() => document.querySelectorAll('#ports .in').length === 2));
   await rest(400); await shoot(tv, 'tv-shelf'); await shoot(a, 'phone-remote'); console.log('two phones are in');
 
-  if (party) await sports(); else await others();
+  if (party) await sports(); else if (race) await wheels(); else await others();
   async function others() {
   await b.tap('#next'); await until('the shelf moves', async () => (await tv.locator('#title').textContent()) === 'Cut a Record'); await b.tap('#prev'); await until('and back', async () => (await a.locator('#title').textContent()) === 'Couch Tennis');
   await tv.locator('#full').click(); await until('full screen', () => tv.evaluate(() => !!document.fullscreenElement)); console.log('a phone moves the shelf; the TV is in full screen');
@@ -88,6 +88,27 @@ try {
   await game(b).locator('.pad-pause').tap(); await says(a, 'Paused'); await rest(400); await game(a).locator('[data-n="2"]').tap(); await says(a, 'What shall we play'); await rest(400); await game(a).locator('[data-n="8"]').tap();
   await until('the shelf', async () => (await view(a)) === 'remote' && (await tv.evaluate(() => !document.body.classList.contains('busy')))); t = Date.now(); await b.tap('#play'); await until('everybody is back', async () => (await here()).split(',').length === 4, 45_000); for (const p of [a, b, c, e]) await until('their person', async () => (await pad(p)) === 'cards'); console.log(`everybody has their person again after ${took(t)}, without a tap`);
   await game(tv).getByRole('button', { name: 'All games' }).click(); await until('the shelf', async () => (await view(a)) === 'remote' && (await tv.evaluate(() => !document.body.classList.contains('busy')))); await e.close(); await until('three are left', async () => (await tv.evaluate(() => document.querySelectorAll('#ports .in:not(.away)').length)) === 3);
+  }
+  async function wheels() {
+  // Wheels Up: up to four drive, and whoever has driven before is back in the car without a tap
+  const game = (p) => inside(p, 'wheels-up'), on = async (f) => game(tv).evaluate(f), drivers = () => on(() => window.wheels.room.drivers.map((d) => d.name).join());
+  for (const name of ['Cut a Record', 'Beach Beef', 'Wheels Up']) { await a.tap('#next'); await until(name, async () => (await a.locator('#title').textContent()) === name); } await rest(500); await shoot(tv, 'tv-shelf-race'); await shoot(a, 'phone-shelf-race');
+  // Drawing in 3D is slow without a graphics card: only the pictures to look at are drawn
+  const light = () => on(() => { const eye = Object.getPrototypeOf(window.wheels.stage.chases[0].eye), real = eye.render; window.draws = false; eye.render = function (s) { if (window.draws) real.call(this, s); }; });
+  const picture = async (name) => { await on(() => { window.draws = true; }); await rest(2500); await shoot(tv, name); await on(() => { window.draws = false; }); };
+  let t = Date.now(); await a.tap('#play'); await until('the race game', () => on(() => !!window.wheels), 60_000); await light(); assert.equal(await tv.evaluate(() => document.querySelector('#stage').hidden), false);
+  for (const [p, name] of [[a, 'Ada'], [b, 'Max']]) { await until('a form', () => game(p).locator('#name').isVisible()); if (p === a) await shoot(a, 'phone-race-name'); assert.ok(!(await game(p).locator('#code').isVisible()), 'nobody types a code'); await game(p).fill('#name', name); await game(p).locator('form button').tap(); }
+  await until('two drivers', async () => (await drivers()) === 'Ada,Max'); console.log(`two drivers after ${took(t)}`); assert.ok((await on(() => document.body.innerHTML)).includes(code), 'it shows the code of the library'); await picture('tv-race-menu'); await shoot(a, 'phone-race-menu');
+  await enter(c); await until('the third gets a form', async () => game(c).locator('#name').isVisible()); await game(c).locator('form button').tap(); await until('three drivers', () => on(() => window.wheels.room.drivers.length === 3)); console.log('a phone that comes later drives too');
+  await until('a button to start', async () => game(a).locator('.big').isVisible()); await game(a).locator('.big').tap(); await until('the race', () => on(() => window.wheels.phase === 'race' && window.wheels.race.clock > 1), 60_000);
+  assert.equal(await on(() => window.wheels.seats.filter((s) => s.how === 'phone').length), 3); await until('they drive', () => on(() => window.wheels.race.crafts.slice(0, 3).every((q) => q.speed > 15))); await picture('tv-race'); await shoot(a, 'phone-race'); console.log('three phones race');
+  await game(b).locator('.stop').tap(); await until('a pause', () => on(() => window.wheels.phase === 'pause')); await game(tv).getByRole('button', { name: 'Leave the race' }).click(); await until('the menu', () => on(() => window.wheels.phase === 'menu'));
+  // One phone walks down to "All games" on the TV and picks it
+  const front = async () => { await until('the first page', async () => { if (await game(tv).getByRole('button', { name: 'All games' }).isVisible()) return true; await game(a).locator('[data-k=back]').tap(); await rest(300); return false; }); }; await front();
+  await until('"All games" by phone', async () => { if (await on(() => document.activeElement?.textContent === 'All games')) return true; await game(a).locator('[data-k=down]').tap(); await rest(120); return false; }); await game(a).locator('[data-k=ok]').tap();
+  const shelf = () => until('the shelf', async () => (await view(a)) === 'remote' && (await tv.evaluate(() => !document.body.classList.contains('busy')))); await shelf(); console.log('a phone leads everybody back to the shelf');
+  t = Date.now(); await b.tap('#play'); await until('the race game', () => on(() => !!window.wheels), 60_000); await light(); await until('everybody is back, with their name and car', async () => (await drivers()).split(',').sort().join() === ',Ada,Max' && (await on(() => window.wheels.room.drivers.every((d) => d.look)))); console.log(`everybody is in their car again after ${took(t)}, without a tap`);
+  await game(tv).getByRole('button', { name: 'All games' }).click(); await shelf();
   }
   assert.deepEqual(missing, [], 'every file was found'); assert.equal(broken, 0, 'no page broke'); console.log('\nAll good.');
 } catch (e) { console.error('FAILED', e.message, missing); for (const [i, p] of browser.contexts().flatMap((x) => x.pages()).entries()) await shoot(p, `failed-${i}`).catch(() => {}); process.exitCode = 1; }
